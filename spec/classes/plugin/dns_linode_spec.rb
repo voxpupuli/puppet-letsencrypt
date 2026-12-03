@@ -21,6 +21,8 @@ describe 'letsencrypt::plugin::dns_linode' do
           'py311-certbot-dns-linode'
         end
       end
+      # FreeBSD uses a different filesystem path
+      let(:pathprefix) { (facts['kernel'] == 'FreeBSD') ? '/usr/local' : '' }
 
       context 'with required parameters' do
         it do
@@ -48,6 +50,32 @@ describe 'letsencrypt::plugin::dns_linode' do
           let(:params) { super().merge(manage_package: false, package_name: 'dns-linode-package') }
 
           it { is_expected.not_to contain_package('dns-linode-package') }
+        end
+
+        describe 'the credentials file' do
+          it do
+            if package_name.nil?
+              is_expected.not_to compile
+            else
+              is_expected.to contain_file("#{pathprefix}/etc/letsencrypt/dns-linode.ini")
+                .with_mode('0400')
+                .with_content(sensitive(%r{^dns_linode_key=dummy-linode-api-token$}))
+            end
+          end
+        end
+
+        describe 'with a Sensitive api_key' do
+          let(:params) { super().merge('api_key' => sensitive('dummy-linode-api-token')) }
+
+          it do
+            if package_name.nil?
+              is_expected.not_to compile
+            else
+              is_expected.to contain_class('letsencrypt::plugin::dns_linode').with_api_key(sensitive('dummy-linode-api-token'))
+              is_expected.to contain_file("#{pathprefix}/etc/letsencrypt/dns-linode.ini")
+                .with_content(sensitive(%r{^dns_linode_key=dummy-linode-api-token$}))
+            end
+          end
         end
       end
     end

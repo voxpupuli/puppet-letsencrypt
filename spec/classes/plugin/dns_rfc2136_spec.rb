@@ -52,7 +52,8 @@ describe 'letsencrypt::plugin::dns_rfc2136' do
               .with_owner('root')
               .with_group('0')
               .with_mode('0400')
-              .with_content(%r{^.*dns_rfc2136_server.*$})
+              .with_content(sensitive(%r{^dns_rfc2136_server=192.0.2.1$}))
+              .with_content(sensitive(%r{^dns_rfc2136_secret=secret$}))
           end
         end
 
@@ -73,6 +74,20 @@ describe 'letsencrypt::plugin::dns_rfc2136' do
           let(:params) { super().merge(manage_package: false, package_name: 'dns-rfc2136-package') }
 
           it { is_expected.not_to contain_package('dns-rfc2136-package') }
+        end
+
+        describe 'with a Sensitive key_secret' do
+          let(:params) { super().merge(key_secret: sensitive('secret')) }
+
+          it do
+            if package_name.empty?
+              is_expected.not_to compile
+            else
+              is_expected.to contain_class('letsencrypt::plugin::dns_rfc2136').with_key_secret(sensitive('secret'))
+              is_expected.to contain_file("#{pathprefix}/etc/letsencrypt/dns-rfc2136.ini")
+                .with_content(sensitive(%r{^dns_rfc2136_secret=secret$}))
+            end
+          end
         end
       end
     end

@@ -5,7 +5,8 @@
 #
 # @param server Target DNS server.
 # @param key_name TSIG key name.
-# @param key_secret TSIG key secret.
+# @param key_secret
+#   TSIG key secret. May be given as Sensitive, which keeps it out of the catalog in clear.
 # @param key_algorithm TSIG key algorithm.
 # @param port Target DNS port.
 # @param propagation_seconds Number of seconds to wait for the DNS server to propagate the DNS-01 challenge. (the plugin defaults to 60)
@@ -16,7 +17,7 @@
 class letsencrypt::plugin::dns_rfc2136 (
   Stdlib::Host $server,
   String[1] $key_name,
-  String[1] $key_secret,
+  Variant[String[1], Sensitive[String[1]]] $key_secret,
   String[1] $package_name,
   String[1] $key_algorithm         = 'HMAC-SHA512',
   Stdlib::Port $port               = 53,
@@ -36,7 +37,7 @@ class letsencrypt::plugin::dns_rfc2136 (
     dns_rfc2136_server    => $server,
     dns_rfc2136_port      => $port,
     dns_rfc2136_name      => $key_name,
-    dns_rfc2136_secret    => $key_secret,
+    dns_rfc2136_secret    => $key_secret.unwrap,
     dns_rfc2136_algorithm => $key_algorithm,
   }
 
@@ -45,10 +46,6 @@ class letsencrypt::plugin::dns_rfc2136 (
     owner   => 'root',
     group   => 0,
     mode    => '0400',
-    content => epp('letsencrypt/ini.epp',
-      {
-        vars => { '' => $ini_vars },
-      },
-    ),
+    content => Sensitive(epp('letsencrypt/ini.epp', { vars => { '' => $ini_vars } })),
   }
 }

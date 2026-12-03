@@ -5,7 +5,8 @@
 #
 # @param package_name The name of the package to install when $manage_package is true.
 # @param api_key
-#   Optional string, linode api key value for authentication.
+#   Linode api key value for authentication.
+#   May be given as Sensitive, which keeps it out of the catalog in clear.
 # @param version
 #   string, linode api version.
 # @param config_path The path to the configuration directory.
@@ -13,7 +14,7 @@
 # @param propagation_seconds Number of seconds to wait for the DNS server to propagate the DNS-01 challenge.
 #
 class letsencrypt::plugin::dns_linode (
-  String[1] $api_key,
+  Variant[String[1], Sensitive[String[1]]] $api_key,
   Optional[String[1]] $package_name = undef,
   String[1] $version                = '4',
   Stdlib::Absolutepath $config_path = "${letsencrypt::config_dir}/dns-linode.ini",
@@ -40,7 +41,7 @@ class letsencrypt::plugin::dns_linode (
   }
 
   $ini_vars = {
-    dns_linode_key => $api_key,
+    dns_linode_key => $api_key.unwrap,
     dns_linode_version => $version,
   }
 
@@ -49,9 +50,6 @@ class letsencrypt::plugin::dns_linode (
     owner   => 'root',
     group   => 0,
     mode    => '0400',
-    content => epp('letsencrypt/ini.epp', {
-        vars => { '' => $ini_vars },
-      },
-    ),
+    content => Sensitive(epp('letsencrypt/ini.epp', { vars => { '' => $ini_vars } })),
   }
 }

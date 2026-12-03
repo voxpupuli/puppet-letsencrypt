@@ -6,8 +6,10 @@
 # @param package_name The name of the package to install when $manage_package is true.
 # @param api_key
 #   Optional string, cloudflare api key value for authentication.
+#   May be given as Sensitive, which keeps it out of the catalog in clear.
 # @param api_token
 #   Optional string, cloudflare api token value for authentication.
+#   May be given as Sensitive, which keeps it out of the catalog in clear.
 # @param email
 #   Optional string, cloudflare account email address, used in conjunction with api_key.
 # @param config_path The path to the configuration directory.
@@ -15,13 +17,13 @@
 # @param propagation_seconds Number of seconds to wait for the DNS server to propagate the DNS-01 challenge.
 #
 class letsencrypt::plugin::dns_cloudflare (
-  Optional[String[1]] $package_name = undef,
-  Optional[String[1]] $api_key      = undef,
-  Optional[String[1]] $api_token    = undef,
-  Optional[String[1]] $email        = undef,
-  Stdlib::Absolutepath $config_path = "${letsencrypt::config_dir}/dns-cloudflare.ini",
-  Boolean $manage_package           = true,
-  Integer $propagation_seconds      = 10,
+  Optional[String[1]] $package_name                             = undef,
+  Optional[Variant[String[1], Sensitive[String[1]]]] $api_key   = undef,
+  Optional[Variant[String[1], Sensitive[String[1]]]] $api_token = undef,
+  Optional[String[1]] $email                                    = undef,
+  Stdlib::Absolutepath $config_path                             = "${letsencrypt::config_dir}/dns-cloudflare.ini",
+  Boolean $manage_package                                       = true,
+  Integer $propagation_seconds                                  = 10,
 ) {
   include letsencrypt
 
@@ -48,7 +50,7 @@ class letsencrypt::plugin::dns_cloudflare (
 
   if $api_token {
     $ini_vars = {
-      dns_cloudflare_api_token => $api_token,
+      dns_cloudflare_api_token => $api_token.unwrap,
     }
   }
   else {
@@ -57,7 +59,7 @@ class letsencrypt::plugin::dns_cloudflare (
     }
 
     $ini_vars = {
-      dns_cloudflare_api_key => $api_key,
+      dns_cloudflare_api_key => $api_key.unwrap,
       dns_cloudflare_email   => $email,
     }
   }
@@ -67,10 +69,6 @@ class letsencrypt::plugin::dns_cloudflare (
     owner   => 'root',
     group   => 0,
     mode    => '0400',
-    content => epp('letsencrypt/ini.epp',
-      {
-        vars => { '' => $ini_vars },
-      },
-    ),
+    content => Sensitive(epp('letsencrypt/ini.epp', { vars => { '' => $ini_vars } })),
   }
 }

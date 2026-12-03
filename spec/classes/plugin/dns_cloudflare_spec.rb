@@ -21,6 +21,8 @@ describe 'letsencrypt::plugin::dns_cloudflare' do
           'py311-certbot-dns-cloudflare'
         end
       end
+      # FreeBSD uses a different filesystem path
+      let(:pathprefix) { (facts['kernel'] == 'FreeBSD') ? '/usr/local' : '' }
 
       context 'with required parameters' do
         it do
@@ -48,6 +50,46 @@ describe 'letsencrypt::plugin::dns_cloudflare' do
           let(:params) { super().merge(manage_package: false, package_name: 'dns-cloudflare-package') }
 
           it { is_expected.not_to contain_package('dns-cloudflare-package') }
+        end
+
+        describe 'the credentials file' do
+          it do
+            if package_name.nil?
+              is_expected.not_to compile
+            else
+              is_expected.to contain_file("#{pathprefix}/etc/letsencrypt/dns-cloudflare.ini")
+                .with_mode('0400')
+                .with_content(sensitive(%r{^dns_cloudflare_api_token=dummy-cloudflare-api-token$}))
+            end
+          end
+        end
+
+        describe 'with a Sensitive api_token' do
+          let(:params) { super().merge('api_token' => sensitive('dummy-cloudflare-api-token')) }
+
+          it do
+            if package_name.nil?
+              is_expected.not_to compile
+            else
+              is_expected.to contain_class('letsencrypt::plugin::dns_cloudflare').with_api_token(sensitive('dummy-cloudflare-api-token'))
+              is_expected.to contain_file("#{pathprefix}/etc/letsencrypt/dns-cloudflare.ini")
+                .with_content(sensitive(%r{^dns_cloudflare_api_token=dummy-cloudflare-api-token$}))
+            end
+          end
+        end
+
+        describe 'with a Sensitive api_key and an email' do
+          let(:params) { { api_key: sensitive('dummy-cloudflare-api-key'), email: 'foo@example.com' } }
+
+          it do
+            if package_name.nil?
+              is_expected.not_to compile
+            else
+              is_expected.to contain_file("#{pathprefix}/etc/letsencrypt/dns-cloudflare.ini")
+                .with_content(sensitive(%r{^dns_cloudflare_api_key=dummy-cloudflare-api-key
+dns_cloudflare_email=foo@example.com$}))
+            end
+          end
         end
       end
     end
