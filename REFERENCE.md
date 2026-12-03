@@ -421,17 +421,19 @@ Default value: `undef`
 
 ##### <a name="-letsencrypt--plugin--dns_cloudflare--api_key"></a>`api_key`
 
-Data type: `Optional[String[1]]`
+Data type: `Optional[Variant[String[1], Sensitive[String[1]]]]`
 
 Optional string, cloudflare api key value for authentication.
+May be given as Sensitive, which keeps it out of the catalog in clear.
 
 Default value: `undef`
 
 ##### <a name="-letsencrypt--plugin--dns_cloudflare--api_token"></a>`api_token`
 
-Data type: `Optional[String[1]]`
+Data type: `Optional[Variant[String[1], Sensitive[String[1]]]]`
 
 Optional string, cloudflare api token value for authentication.
+May be given as Sensitive, which keeps it out of the catalog in clear.
 
 Default value: `undef`
 
@@ -493,9 +495,10 @@ Default value: `undef`
 
 ##### <a name="-letsencrypt--plugin--dns_linode--api_key"></a>`api_key`
 
-Data type: `String[1]`
+Data type: `Variant[String[1], Sensitive[String[1]]]`
 
-Optional string, linode api key value for authentication.
+Linode api key value for authentication.
+May be given as Sensitive, which keeps it out of the catalog in clear.
 
 ##### <a name="-letsencrypt--plugin--dns_linode--version"></a>`version`
 
@@ -562,9 +565,9 @@ TSIG key name.
 
 ##### <a name="-letsencrypt--plugin--dns_rfc2136--key_secret"></a>`key_secret`
 
-Data type: `String[1]`
+Data type: `Variant[String[1], Sensitive[String[1]]]`
 
-TSIG key secret.
+TSIG key secret. May be given as Sensitive, which keeps it out of the catalog in clear.
 
 ##### <a name="-letsencrypt--plugin--dns_rfc2136--key_algorithm"></a>`key_algorithm`
 
